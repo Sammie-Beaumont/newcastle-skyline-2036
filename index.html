@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Newcastle skyline · today and 2036</title>
+<style>
+:root{--ink:#16181d;--sub:#5d6470;--line:rgba(20,24,32,.10);--glass:rgba(255,255,255,.86);--acc:#e2552d;--metro:#f2b705;--rail:#2f3e5c;--prop:#7a5bd1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#eef0f3;font:14px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+.glass{background:var(--glass);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border:1px solid var(--line);box-shadow:0 6px 24px rgba(20,24,32,.08)}
+#top{position:fixed;left:12px;top:12px;right:12px;display:flex;align-items:center;gap:10px;pointer-events:none;flex-wrap:wrap}
+#title{pointer-events:auto;padding:8px 12px;border-radius:12px}
+#title b{font-weight:650;letter-spacing:-.01em}
+#title span{color:var(--sub);font-size:12px;display:block;margin-top:1px}
+#seg,#look{pointer-events:auto;display:flex;padding:3px;border-radius:12px;transition:opacity .2s}
+#look.off{display:none}
+#look button.on{background:#e2552d;color:#fff}
+#look button[data-k=blend].on{background:#16181d}
+#seg button,#look button{border:0;background:transparent;font:inherit;font-weight:600;font-size:13px;padding:7px 14px;border-radius:9px;color:var(--sub);cursor:pointer}
+#seg button.on{background:#16181d;color:#fff}
+#tools{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.btn{border:1px solid var(--line);font:inherit;font-size:13px;font-weight:600;padding:9px 13px;border-radius:12px;cursor:pointer;color:var(--ink)}
+.panel{position:fixed;border-radius:14px;padding:12px 14px;display:none;max-height:calc(100% - 140px);overflow:auto}
+.panel.open{display:block}
+#layers{right:12px;bottom:calc(112px + env(safe-area-inset-bottom));width:238px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;gap:10px;font-size:13.5px}
+.row+.row{border-top:1px solid var(--line)}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.tg{position:relative;width:34px;height:20px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg i{position:absolute;inset:0;background:#cfd3da;border-radius:20px;transition:.15s}
+.tg i:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tg input:checked+i{background:#16181d}.tg input:checked+i:before{transform:translateX(14px)}
+#list{left:12px;bottom:calc(14px + env(safe-area-inset-bottom));width:330px}
+#list h3,#src h3,#layers h3{margin:0 0 6px;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.it:first-of-type{border-top:0}
+.it .n{font-weight:600;font-size:13.5px}
+.it .h{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+.it .s{grid-column:1/3;color:var(--sub);font-size:12px;display:flex;align-items:center;gap:6px}
+.bar{height:3px;border-radius:2px;background:var(--acc);grid-column:1/3;margin-top:3px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+#listbtn{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
+#info{position:fixed;left:50%;transform:translateX(-50%);top:76px;width:min(360px,calc(100% - 24px));border-radius:14px;padding:12px 14px;display:none}
+#info.open{display:block}
+#info .t{font-weight:650;font-size:15px;padding-right:22px}
+#info .k{color:var(--sub);font-size:12px;margin-top:2px}
+#info .g{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:9px;font-size:13px}
+#info .g div:nth-child(odd){color:var(--sub)}
+#info a{color:var(--ink)}
+#info .x,.panel .x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--sub)}
+#src{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 24px));font-size:12.5px;color:#30343c}
+#src p{margin:6px 0}
+#src a{color:inherit}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:11.5px;font-weight:600;color:#2a2e36;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;pointer-events:none}
+.lb.lm{font-weight:500;color:#59606c;font-style:italic}
+.hub{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer}
+.hub .p{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px 7px 3px 4px;font-size:11.5px;font-weight:650;box-shadow:0 2px 8px rgba(20,24,32,.12);white-space:nowrap}
+.hub .stem{width:1.5px;height:14px;background:#16181d;opacity:.55}
+.md{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;font-size:10px;font-weight:800;color:#16181d}
+.md.M{background:var(--metro)}.md.R{background:var(--rail);color:#fff}.md.B{background:#d9dde3}
+.hub.minor .p{padding:2px 6px 2px 3px;font-weight:600;font-size:10.5px;opacity:.92}
+.hub.minor .md{width:13px;height:13px;font-size:8.5px}
+.hub.minor .stem{height:8px}
+.ptag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;background:var(--prop);color:#fff;border-radius:9px;padding:3px 8px;font-size:11px;font-weight:650;white-space:nowrap;box-shadow:0 2px 8px rgba(60,30,120,.25)}
+.stag{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:8px;padding:2px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#legend{position:fixed;left:12px;top:74px;border-radius:12px;padding:8px 10px;font-size:11.5px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+#legend .sw2{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--sub);font-size:13px}
+@media (max-width:600px){#title span{display:none}#legend{display:none}#list{left:8px;right:8px;width:auto;max-height:55%}#layers{right:8px}#info{top:auto;bottom:calc(64px + env(safe-area-inset-bottom))}#seg button,#look button{padding:7px 10px;font-size:12.5px}#legend{top:118px}.btn{padding:9px 11px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<div id="load">Loading Newcastle…</div>
+<div id="labels"></div>
+<div id="top">
+  <div id="title" class="glass"><b>Newcastle &amp; Gateshead</b><span>5 km around Grey's Monument</span></div>
+  <div id="seg" class="glass"><button data-m="today">Today</button><button data-m="future" class="on">2036</button></div>
+  <div id="look" class="glass"><button data-k="highlight" class="on" title="New buildings in orange">Highlight new</button><button data-k="blend" title="New buildings look like the rest">Blend in</button></div>
+</div>
+<div id="legend" class="glass">
+  <div><span class="sw2" style="background:#e2552d"></span>Under construction</div>
+  <div><span class="sw2" style="background:#ec8a60"></span>Approved</div>
+  <div><span class="sw2" style="background:#f3b79c"></span>In planning</div>
+  <div><span class="sw2" style="background:transparent;border:1.5px dashed #e2552d"></span>Proposed / stalled</div>
+</div>
+<button id="listbtn" class="btn glass">Upcoming ▴</button>
+<div id="list" class="panel glass"><button class="x" data-close="list">×</button><h3>Upcoming, by height</h3><div id="items"></div></div>
+<div id="tools">
+  <button id="srcbtn" class="btn glass">Sources</button>
+  <button id="layerbtn" class="btn glass">Layers</button>
+</div>
+<div id="layers" class="panel glass"><button class="x" data-close="layers">×</button><h3>Layers</h3>
+  <label class="row"><span><span class="sw" style="background:#b9bec7"></span>Existing buildings</span><span class="tg"><input type="checkbox" data-l="existing" checked><i></i></span></label>
+  <label class="row"><span><span class="sw" style="background:#e2552d"></span>Upcoming schemes</span><span class="tg"><input type="checkbox" data-l="schemes" checked><i></i></span></label>
+  <label class="row"><span><span class="sw" style="background:#16181d;height:8px;width:8px;border-radius:50%"></span>Transport hubs</span><span class="tg"><input type="checkbox" data-l="hubs" checked><i></i></span></label>
+  <label class="row"><span><span class="sw" style="background:linear-gradient(90deg,#f2b705 50%,#2f3e5c 50%)"></span>Rail &amp; Metro lines</span><span class="tg"><input type="checkbox" data-l="rail" checked><i></i></span></label>
+  <label class="row"><span><span class="sw" style="background:repeating-linear-gradient(90deg,#7a5bd1 0 4px,transparent 4px 7px)"></span>Proposed transport</span><span class="tg"><input type="checkbox" data-l="ptrans" checked><i></i></span></label>
+  <label class="row"><span><span class="sw" style="background:#8a919c;height:1px"></span>Labels &amp; 5 km ring</span><span class="tg"><input type="checkbox" data-l="labels" checked><i></i></span></label>
+</div>
+<div id="src" class="panel glass"><button class="x" data-close="src">×</button><h3>Sources &amp; notes</h3>
+<p>Buildings: © OpenStreetMap contributors (ODbL), Geofabrik extract. Heights from Environment Agency LiDAR Composite 1 m (DSM minus DTM, OGL v3); where LiDAR is missing or older than the building, OSM height or levels × 3.5 m, else a 7 m default (estimate). Small low buildings are merged into blocks to keep it fast.</p>
+<p>Upcoming schemes: council planning records, developer and architect pages and local press (each scheme links its source). Heights in metres are shown only where published; others are estimated from storeys (about 3.2 m a floor for homes, 4 m for offices) and marked “est.”. Footprints are indicative.</p>
+<p>Rail and Metro lines, stations: OpenStreetMap. Proposed transport: Nexus, North East Combined Authority, planning documents. Google Earth used only as a visual reference.</p>
+<p id="stamp"></p>
+</div>
+<div id="info" class="glass"><button class="x" data-close="info">×</button><div id="infob"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const D = await (await fetch('data.json')).json();
+const $ = s => document.querySelector(s);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef0f3);
+scene.fog = new THREE.Fog(0xeef0f3, 3800, 13000);
+const camera = new THREE.PerspectiveCamera(innerWidth < 600 ? 50 : 35, innerWidth / innerHeight, 10, 30000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8f96a3, 1.05));
+const sun = new THREE.DirectionalLight(0xfff6ea, 2.4); sun.position.set(-0.6, 0.85, 0.45).multiplyScalar(1000); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xffffff, 0.35); sun2.position.set(0.7, 0.4, -0.6).multiplyScalar(1000); scene.add(sun2);
+
+// world: x = east, y = up, z = -north
+const T = D.terrain, TN = T.n, TS = T.step, T0 = T.min;
+const tz = new Float32Array(T.z.map(v => v / 10));
+function terH(x, y) { // y = north
+  let gj = (x - T0) / TS, gi = (y - T0) / TS;
+  let j = Math.min(Math.max(Math.floor(gj), 0), TN - 2), i = Math.min(Math.max(Math.floor(gi), 0), TN - 2);
+  const fx = Math.min(Math.max(gj - j, 0), 1), fy = Math.min(Math.max(gi - i, 0), 1);
+  return tz[i * TN + j] * (1 - fx) * (1 - fy) + tz[i * TN + j + 1] * fx * (1 - fy) + tz[(i + 1) * TN + j] * (1 - fx) * fy + tz[(i + 1) * TN + j + 1] * fx * fy;
+}
+const groups = {}; for (const k of ['existing', 'replaced', 'schemes', 'hubs', 'rail', 'ptrans', 'labels', 'base']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
+
+// ---- terrain with park tint ----
+{
+  const pos = new Float32Array(TN * TN * 3), col = new Float32Array(TN * TN * 3);
+  const parkMask = new Uint8Array(TN * TN);
+  // rasterise parks into mask via canvas
+  const cv = document.createElement('canvas'); cv.width = cv.height = TN; const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, TN, TN); cx.fillStyle = '#fff';
+  for (const p of D.parks) { cx.beginPath(); p.forEach(([x, y], k) => { const u = (x / 10 - T0) / TS, v = TN - 1 - (y / 10 - T0) / TS; k ? cx.lineTo(u, v) : cx.moveTo(u, v); }); cx.closePath(); cx.fill(); }
+  const md = cx.getImageData(0, 0, TN, TN).data;
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, TN, TN); cx.fillStyle = '#fff';
+  for (const p of D.lakes) { cx.beginPath(); p.forEach(([x, y], k) => { const u = (x / 10 - T0) / TS, v = TN - 1 - (y / 10 - T0) / TS; k ? cx.lineTo(u, v) : cx.moveTo(u, v); }); cx.closePath(); cx.fill(); }
+  const lk = cx.getImageData(0, 0, TN, TN).data; const lake = new THREE.Color(0xc6d5e1);
+  const base = new THREE.Color(0xf4f3ef), park = new THREE.Color(0xd6e3cf), low = new THREE.Color(0xeeece7), c = new THREE.Color();
+  for (let i = 0; i < TN; i++) for (let j = 0; j < TN; j++) {
+    const k = i * TN + j, x = T0 + j * TS, y = T0 + i * TS, h = tz[k];
+    pos.set([x, h, -y], k * 3);
+    const pm = md[((TN - 1 - i) * TN + j) * 4] / 255;
+    c.copy(base).lerp(low, Math.min(Math.max((40 - h) / 80, 0), 1) * 0.6).lerp(park, pm * 0.9).lerp(lake, lk[((TN - 1 - i) * TN + j) * 4] / 255 * 0.9);
+    const r = Math.hypot(x, y); if (r > 5200) c.lerp(new THREE.Color(0xeef0f3), Math.min((r - 5200) / 1400, 1) * 0.55);
+    col.set([c.r, c.g, c.b], k * 3);
+  }
+  const idx = []; for (let i = 0; i < TN - 1; i++) for (let j = 0; j < TN - 1; j++) { const a = i * TN + j, b = a + 1, d = a + TN, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+  groups.base.add(m);
+}
+// ---- water ----
+{
+  const shapes = [];
+  for (const poly of D.water) {
+    const s = new THREE.Shape(poly[0].map(([x, y]) => new THREE.Vector2(x / 10, y / 10)));
+    for (const h of poly.slice(1)) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x / 10, y / 10))));
+    shapes.push(s);
+  }
+  const g = new THREE.ShapeGeometry(shapes); g.rotateX(-Math.PI / 2); g.translate(0, D.meta.wl, 0);
+  groups.base.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xbfd0de })));
+}
+// ---- buildings: walls with base shading, separate roofs, thin outlines ----
+const ROOF = [236, 234, 229], WALL_T = [190, 194, 201], WALL_B = [138, 142, 150];
+function buildMesh(list) {
+  let nv = 0, ni = 0;
+  for (const b of list) for (const ring of b[5]) { nv += ring.length * 3; ni += ring.length * 9; }
+  const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3); const idx = new Uint32Array(ni); let v = 0, q = 0;
+  const starts = [], refs = []; const ol = [];
+  for (const b of list) {
+    const [g0, h, src, name, rep, rings] = b; const top = g0 + h;
+    const tall = h >= 30, dk = tall ? 0.93 : 1;
+    starts.push(q / 3); refs.push(b);
+    const near = Math.hypot(rings[0][0][0], rings[0][0][1]) < 32000 || h >= 22;
+    const contour = [], holes = [], map = [];
+    const put = (x, y, z, c, f) => { pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; col[v * 3] = c[0] * f; col[v * 3 + 1] = c[1] * f; col[v * 3 + 2] = c[2] * f; return v++; };
+    rings.forEach((ring, ri) => {
+      const n = ring.length, s0 = v; let ar = 0;
+      for (let k = 0; k < n; k++) { const p = ring[k], p2 = ring[(k + 1) % n]; ar += p[0] * p2[1] - p2[0] * p[1]; }
+      const right = (ar > 0) !== (ri > 0);
+      for (const [x, y] of ring) put(x / 10, top, -y / 10, WALL_T, dk);
+      for (const [x, y] of ring) put(x / 10, g0 + 2, -y / 10, WALL_B, dk);
+      const pts = [];
+      for (const [x, y] of ring) { map.push(put(x / 10, top, -y / 10, ROOF, tall ? 0.97 : 1)); pts.push(new THREE.Vector2(x / 10, y / 10)); }
+      for (let k = 0; k < n; k++) { const a = s0 + k, bb = s0 + (k + 1) % n, c = a + n, d = bb + n; if (right) { idx[q++] = a; idx[q++] = c; idx[q++] = bb; idx[q++] = bb; idx[q++] = c; idx[q++] = d; } else { idx[q++] = a; idx[q++] = bb; idx[q++] = c; idx[q++] = bb; idx[q++] = d; idx[q++] = c; } }
+      if (ri) holes.push(pts); else contour.push(...pts);
+      if (near) {
+        for (let k = 0; k < n; k++) {
+          const p0 = ring[(k + n - 1) % n], p = ring[k], p1 = ring[(k + 1) % n];
+          ol.push(p[0] / 10, top, -p[1] / 10, p1[0] / 10, top, -p1[1] / 10);
+          const ax = p[0] - p0[0], ay = p[1] - p0[1], bx = p1[0] - p[0], by = p1[1] - p[1];
+          const cos = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) + 1e-9);
+          if (cos < 0.9) ol.push(p[0] / 10, top, -p[1] / 10, p[0] / 10, g0 + 2, -p[1] / 10);
+        }
+      }
+    });
+    let faces; try { faces = THREE.ShapeUtils.triangulateShape(contour, holes); } catch (e) { faces = []; }
+    for (const f of faces) {
+      const A = map[f[0]], B = map[f[1]], C = map[f[2]]; if (A === undefined || B === undefined || C === undefined) continue;
+      const ny = (pos[B * 3 + 2] - pos[A * 3 + 2]) * (pos[C * 3] - pos[A * 3]) - (pos[B * 3] - pos[A * 3]) * (pos[C * 3 + 2] - pos[A * 3 + 2]);
+      if (ny >= 0) { idx[q++] = A; idx[q++] = B; idx[q++] = C; } else { idx[q++] = A; idx[q++] = C; idx[q++] = B; }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0, q), 1));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  m.userData = { starts, refs };
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ol), 3));
+  const lines = new THREE.LineSegments(lg, EDGE_MAT);
+  return [m, lines];
+}
+const EDGE_MAT = new THREE.LineBasicMaterial({ color: 0x262b33, transparent: true, opacity: 0.34, fog: true });
+const exist = D.b.filter(b => !b[4]), repl = D.b.filter(b => b[4]);
+const [meshE, edgeE] = buildMesh(exist); groups.existing.add(meshE, edgeE);
+const [meshR, edgeR] = buildMesh(repl); groups.replaced.add(meshR, edgeR);
+
+// ---- schemes: "Highlight new" (accent by status) or "Blend in" (same look as existing) ----
+const ST = { construction: { c: 0xe2552d, o: 1 }, approved: { c: 0xec8a60, o: 1 }, planning: { c: 0xf3b79c, o: 0.92 }, proposed: { c: 0xe2552d, o: 0.3 }, stalled: { c: 0xe2552d, o: 0.24 } };
+const rgb = a => new THREE.Color(a[0] / 255, a[1] / 255, a[2] / 255);
+const BLEND = [new THREE.MeshLambertMaterial({ color: rgb(ROOF), flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), new THREE.MeshLambertMaterial({ color: rgb([156, 160, 168]), flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })];
+const HL = {};
+for (const [k, st] of Object.entries(ST)) {
+  const c = new THREE.Color(st.c), roof = c.clone().lerp(new THREE.Color(0xffffff), 0.28);
+  const o = { transparent: st.o < 1, opacity: st.o, depthWrite: st.o >= 0.9, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+  HL[k] = { mats: [new THREE.MeshLambertMaterial({ color: roof, ...o }), new THREE.MeshLambertMaterial({ color: c, ...o })], edge: new THREE.LineBasicMaterial({ color: 0x9c3415, transparent: true, opacity: st.o < 0.5 ? 0.9 : 0.5 }) };
+}
+const schemeMeshes = [], schemeEdges = [];
+for (const s of D.schemes) {
+  const grp = new THREE.Group(); grp.userData.s = s;
+  s.fp.forEach(ring => {
+    const shape = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x / 10, y / 10)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: s.h + 3, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2); g.translate(0, s.ground - 3, 0);
+    const m = new THREE.Mesh(g, HL[s.status].mats); m.userData.s = s; grp.add(m); schemeMeshes.push(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), HL[s.status].edge); e.userData.s = s; grp.add(e); schemeEdges.push(e);
+  });
+  groups.schemes.add(grp);
+}
+let look = 'highlight';
+function applyLook() {
+  for (const m of schemeMeshes) m.material = look === 'blend' ? BLEND : HL[m.userData.s.status].mats;
+  for (const e of schemeEdges) e.material = look === 'blend' ? EDGE_MAT : HL[e.userData.s.status].edge;
+}
+// zones: dashed ground rings
+const zoneLines = [];
+for (const z of D.zones) {
+  const pts = []; for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, x = z.xy[0] + Math.cos(t) * z.r, y = z.xy[1] + Math.sin(t) * z.r; pts.push(x, terH(x, y) + 4, -y); }
+  zoneLines.push({ pts, color: 0xe2552d, w: 2, dash: true, grp: 'schemes' });
+}
+// ---- lines (screen-space width) ----
+const lineMats = [], zoneObjs = [];
+function fatLines(segs, color, width, opts = {}) {
+  const g = new LineSegmentsGeometry(); g.setPositions(segs);
+  const m = new LineMaterial({ color, linewidth: width, dashed: !!opts.dash, dashSize: opts.dashSize || 30, gapSize: opts.gapSize || 22, transparent: true, opacity: opts.opacity ?? 1, depthTest: opts.depthTest ?? true, worldUnits: false });
+  m.resolution.set(innerWidth, innerHeight); lineMats.push(m);
+  const l = new LineSegments2(g, m); l.computeLineDistances(); l.renderOrder = opts.order || 2; return l;
+}
+function toSegs(c, lift = 0) { const s = []; for (let k = 0; k + 5 < c.length; k += 3) s.push(c[k] / 10, c[k + 2] / 10 + lift, -c[k + 1] / 10, c[k + 3] / 10, c[k + 5] / 10 + lift, -c[k + 4] / 10); return s; }
+{
+  const R = { rail: [], metro: [], metroT: [], railT: [], prop: [] };
+  for (const r of D.rail) { const key = r.k === 'prop' ? 'prop' : r.k + (r.t ? 'T' : ''); R[key].push(...toSegs(r.c, 2)); }
+  groups.rail.add(fatLines(R.rail, 0x2f3e5c, 2.6));
+  groups.rail.add(fatLines(R.railT, 0x2f3e5c, 2, { dash: true, opacity: .55, depthTest: false }));
+  groups.rail.add(fatLines(R.metro, 0xf2b705, 3.2, { order: 3 }));
+  groups.rail.add(fatLines(R.metroT, 0xd9a300, 2.4, { dash: true, opacity: .8, depthTest: false, dashSize: 18, gapSize: 14 }));
+  groups.ptrans.add(fatLines(R.prop, 0x7a5bd1, 3, { dash: true, dashSize: 60, gapSize: 40, order: 4 }));
+  groups.ptrans.add(fatLines(toSegs(D.highline, 6), 0x7a5bd1, 3.2, { dash: true, dashSize: 14, gapSize: 9, order: 4, depthTest: false }));
+  const rd = []; for (const r of D.roads) rd.push(...toSegs(r.c, 1.5));
+  groups.base.add(fatLines(rd, 0xffffff, 1.6, { opacity: .95, order: 1 }));
+  // bridges as decks
+  for (const b of D.bridges) {
+    const s = toSegs(b.c, 0); groups.base.add(fatLines(s, 0x7d8490, b.w > 10 ? 4 : 2.5, { order: 2 }));
+  }
+  for (const z of zoneLines) { const s = []; for (let k = 0; k + 5 < z.pts.length; k += 3) s.push(...z.pts.slice(k, k + 6)); const o = fatLines(s, z.color, 2, { dash: true, dashSize: 16, gapSize: 12 }); zoneObjs.push(o); groups.schemes.add(o); }
+  // 5 km ring
+  const ring = []; let prev = null;
+  for (let a = 0; a <= 360; a++) { const t = a / 360 * Math.PI * 2, x = Math.cos(t) * 5000, y = Math.sin(t) * 5000, p = [x, terH(x, y) + 6, -y]; if (prev) ring.push(...prev, ...p); prev = p; }
+  groups.labels.add(fatLines(ring, 0x5d6470, 1.5, { dash: true, dashSize: 40, gapSize: 30, opacity: .8 }));
+}
+// ---- DOM labels ----
+const L = []; const box = $('#labels');
+function addLabel(html, cls, x, y, z, grp, onclick, minZoom = 1e9) {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html; box.appendChild(el);
+  if (onclick) el.addEventListener('click', e => { e.stopPropagation(); onclick(); });
+  L.push({ el, p: new THREE.Vector3(x, z, -y), grp, maxDist: minZoom }); return el;
+}
+const MODE = { 'Metro': '<span class="md M">M</span>', 'National Rail': '<span class="md R">⇌</span>', 'Bus': '<span class="md B">B</span>' };
+for (const s of D.stations) {
+  const html = '<div class="p">' + s.m.map(m => MODE[m]).join('') + s.n + '</div><div class="stem"></div>';
+  addLabel(html, 'hub' + (s.major ? '' : ' minor'), s.x, s.y, s.z + 6, 'hubs', () => showInfo({ title: s.n, kind: 'Transport hub', rows: [['Modes', s.m.join(' · ')], ['Distance', (Math.hypot(s.x, s.y) / 1000).toFixed(1) + ' km from Grey\'s Monument']] }), s.major ? 1e9 : 3200);
+}
+const LM = [["St James' Park", -579, 176, 70], ['Tyne Bridge', 468, -684, 62], ['BALTIC', 988, -523, 48], ['The Glasshouse', 722, -699, 44], ['River Tyne', -1700, -1950, 8], ['Civic Centre', 157, 539, 66], ['Town Moor', -1500, 2100, 10]];
+for (const [n, x, y, h] of LM) addLabel(n, 'lb lm', x, y, terH(x, y) + h, 'labels', null, n === 'River Tyne' || n === 'Town Moor' ? 1e9 : 6000);
+for (const p of D.ptrans) if (p.pin) addLabel(p.id === 'washington' ? 'Metro to Washington →' : 'Highline (proposed)', 'ptag', p.pin[0], p.pin[1], terH(p.pin[0], p.pin[1]) + 20, 'ptrans', () => showPT(p));
+const sTags = [];
+for (const s of [...D.schemes].sort((a, b) => b.h - a.h)) {
+  if (s.id.endsWith('B') && s.id !== 'helix9b' || ['strawC', 'pilgrimP2', 'hadrianB'].includes(s.id)) continue;
+  const el = addLabel((s.hEst ? '≈' : '') + Math.round(s.h) + ' m', 'stag', s.xy[0], s.xy[1], s.ground + s.h + 4, 'schemes', () => showScheme(s), s.h > 60 ? 1e9 : 3500);
+  sTags.push(el); L[L.length - 1].hl = true;
+}
+for (const z of D.zones) { addLabel(z.name + ' · heights TBC', 'lb', z.xy[0], z.xy[1], z.ground + 10, 'schemes', null, 5000); L[L.length - 1].hl = true; }
+
+// ---- info ----
+const info = $('#info'), infob = $('#infob');
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+function showInfo({ title, kind, rows, link }) {
+  infob.innerHTML = '<div class="t">' + esc(title) + '</div>' + (kind ? '<div class="k">' + esc(kind) + '</div>' : '') + '<div class="g">' + rows.map(([a, b]) => '<div>' + esc(a) + '</div><div>' + b + '</div>').join('') + '</div>' + (link ? '<div class="k" style="margin-top:8px"><a href="' + link + '" target="_blank" rel="noopener">Source ↗</a></div>' : '');
+  info.classList.add('open');
+}
+function hText(s) { return s.hUnknown ? 'not published (shown ≈' + s.h + ' m, estimate)' : (s.hEst ? '≈' + Math.round(s.h) + ' m (estimate from storeys)' : s.h + ' m'); }
+function showScheme(s) {
+  const st = { construction: 'Under construction', approved: 'Approved', planning: 'In planning', proposed: 'Proposed', stalled: 'Stalled' }[s.status];
+  showInfo({ title: s.name, kind: s.area + ' · ' + st, rows: [['Height', hText(s)], ...(s.storeys ? [['Storeys', String(s.storeys) + (s.floors ? ' (' + s.floors + ' floors)' : '')]] : []), ['Status', esc(s.statusText)], ['Expected', esc(s.year)], ...(s.note ? [['Notes', esc(s.note)]] : [])], link: s.src });
+}
+function showPT(p) { showInfo({ title: p.name, kind: 'Proposed transport', rows: [['Status', esc(p.status)], ['Expected', esc(p.year)], ['Where', esc(p.where)]], link: p.src }); }
+// list
+{
+  const top = [...D.schemes].sort((a, b) => b.h - a.h), max = top[0].h;
+  const col = { construction: '#e2552d', approved: '#ec8a60', planning: '#f3b79c', proposed: 'transparent', stalled: 'transparent' };
+  $('#items').innerHTML = top.map((s, i) => '<div class="it" data-i="' + D.schemes.indexOf(s) + '"><div class="n">' + esc(s.name) + '</div><div class="h">' + (s.hUnknown ? '–' : (s.hEst ? '≈' : '') + Math.round(s.h) + ' m') + '</div><div class="s"><span class="dot" style="background:' + col[s.status] + ';' + (col[s.status] === 'transparent' ? 'border:1.5px dashed #e2552d' : '') + '"></span>' + esc(s.statusText) + '</div><div class="bar" style="width:' + (s.h / max * 100).toFixed(0) + '%;opacity:' + (s.status === 'proposed' || s.status === 'stalled' ? .35 : 1) + '"></div></div>').join('') +
+    '<h3 style="margin-top:14px">Proposed transport</h3>' + D.ptrans.map((p, i) => '<div class="it" data-p="' + i + '"><div class="n">' + esc(p.name) + '</div><div class="h"></div><div class="s"><span class="dot" style="background:#7a5bd1"></span>' + esc(p.year) + ' · ' + esc(p.status) + '</div></div>').join('') +
+    '<h3 style="margin-top:14px">Big sites, heights not set</h3>' + D.zones.map((z, i) => '<div class="it" data-z="' + i + '"><div class="n">' + esc(z.name) + '</div><div class="h"></div><div class="s">' + esc(z.note) + ' · ' + esc(z.statusText) + '</div></div>').join('');
+  $('#items').addEventListener('click', e => {
+    const it = e.target.closest('.it'); if (!it) return;
+    if (it.dataset.i) { const s = D.schemes[+it.dataset.i]; setMode('future'); flyTo(s.xy[0], s.xy[1], s.ground + s.h * 0.5, 650 + s.h * 4); showScheme(s); }
+    if (it.dataset.p) { const p = D.ptrans[+it.dataset.p]; if (p.pin) flyTo(p.pin[0], p.pin[1], 20, p.id === 'washington' ? 3500 : 1100); showPT(p); }
+    if (it.dataset.z) { const z = D.zones[+it.dataset.z]; setMode('future'); flyTo(z.xy[0], z.xy[1], z.ground, 1300); showInfo({ title: z.name, kind: 'Major development site', rows: [['Status', esc(z.statusText)], ['Notes', esc(z.note)]], link: z.src }); }
+    if (innerWidth < 600) $('#list').classList.remove('open');
+  });
+}
+// panels
+const toggle = id => { for (const p of ['list', 'layers', 'src']) if (p !== id || $('#' + p).classList.contains('open')) $('#' + p).classList.remove('open'); else $('#' + p).classList.add('open'); };
+$('#listbtn').onclick = () => toggle('list'); $('#layerbtn').onclick = () => toggle('layers'); $('#srcbtn').onclick = () => toggle('src');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('open'));
+const vis = { existing: true, schemes: true, hubs: true, rail: true, ptrans: true, labels: true };
+let mode = 'future';
+function apply() {
+  groups.existing.visible = vis.existing; groups.replaced.visible = vis.existing && mode === 'today';
+  groups.schemes.visible = vis.schemes && mode === 'future';
+  groups.hubs.visible = vis.hubs; groups.rail.visible = vis.rail; groups.ptrans.visible = vis.ptrans && mode === 'future'; groups.labels.visible = vis.labels;
+  $('#legend').style.visibility = mode === 'future' && vis.schemes && look === 'highlight' ? 'visible' : 'hidden';
+  $('#look').classList.toggle('off', mode !== 'future' || !vis.schemes);
+  zoneObjs.forEach(o => o.visible = look === 'highlight');
+  applyLook();
+}
+function setMode(m) { mode = m; document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); apply(); }
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function setLook(k) { look = k; document.querySelectorAll('#look button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); apply(); }
+document.querySelectorAll('#look button').forEach(b => b.onclick = () => setLook(b.dataset.k));
+document.querySelectorAll('[data-l]').forEach(i => i.onchange = () => { vis[i.dataset.l] = i.checked; apply(); });
+
+// ---- camera ----
+const controls = new MapControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = 1.35; controls.minDistance = 120; controls.maxDistance = 14000; controls.screenSpacePanning = false; controls.zoomToCursor = true;
+function home() {
+  const narrow = innerWidth < 600;
+  controls.target.set(narrow ? 180 : 150, 30, narrow ? 330 : 380);
+  camera.position.set((narrow ? 180 : 150) + (narrow ? 650 : 750), narrow ? 1700 : 1250, (narrow ? 330 : 380) + (narrow ? 2500 : 2300));
+  controls.update();
+}
+const qp = new URLSearchParams(location.search);
+home();
+if (qp.get('cam')) { const v = qp.get('cam').split(',').map(Number); camera.position.set(v[0], v[1], v[2]); controls.target.set(v[3], v[4], v[5]); controls.update(); }
+if (qp.get('mode')) setMode(qp.get('mode'));
+if (qp.get('look')) setLook(qp.get('look'));
+let fly = null;
+function flyTo(x, y, z, dist) {
+  const t = new THREE.Vector3(x, z, -y), dir = camera.position.clone().sub(controls.target).normalize();
+  fly = { t0: performance.now(), a: controls.target.clone(), b: t, pa: camera.position.clone(), pb: t.clone().add(dir.multiplyScalar(dist)) };
+}
+// tap picking
+const ray = new THREE.Raycaster(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, performance.now()]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || performance.now() - down[2] > 450) return;
+  const p = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(p, camera);
+  const targets = []; if (groups.schemes.visible) targets.push(...schemeMeshes); if (groups.existing.visible) targets.push(meshE); if (groups.replaced.visible) targets.push(meshR);
+  const hit = ray.intersectObjects(targets, false)[0];
+  if (!hit) { info.classList.remove('open'); return; }
+  if (hit.object.userData.s) return showScheme(hit.object.userData.s);
+  const { starts, refs } = hit.object.userData; const f = hit.faceIndex;
+  let lo = 0, hi = starts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= f) lo = mid; else hi = mid - 1; }
+  const b = refs[lo]; const srcT = { L: 'LiDAR', T: 'OSM height tag', V: 'OSM levels × 3.5 m (estimate)', D: 'default (estimate)', E: 'merged block (estimate)' }[b[2]];
+  showInfo({ title: b[3] || (b[1] < 17 ? 'Buildings' : 'Building'), kind: mode === 'future' ? 'Existing' : 'Today', rows: [['Height', '≈' + Math.round(b[1] - 2) + ' m'], ['Height from', srcT]] });
+});
+addEventListener('resize', () => { camera.fov = innerWidth < 600 ? 50 : 35; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); lineMats.forEach(m => m.resolution.set(innerWidth, innerHeight)); });
+$('#stamp').textContent = 'Model built ' + (D.meta.built || '') + '. ' + D.meta.nb.toLocaleString('en-GB') + ' OSM buildings in 5.2 km; ' + Math.round(D.meta.stats.L / D.meta.nb * 100) + '% with LiDAR heights.';
+apply();
+$('#load').remove();
+const v = new THREE.Vector3();
+function frame(t) {
+  if (fly) { const k = Math.min((t - fly.t0) / 1100, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; controls.target.lerpVectors(fly.a, fly.b, e); camera.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
+  controls.update();
+  renderer.render(scene, camera);
+  const W = innerWidth, H = innerHeight;
+  for (const l of L) {
+    const g = groups[l.grp]; let show = g.visible && !(l.hl && look === 'blend');
+    if (show) { const d = camera.position.distanceTo(l.p); if (d > l.maxDist) show = false; else { v.copy(l.p).project(camera); show = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; } }
+    if (show) { l.el.style.display = ''; l.el.style.left = ((v.x + 1) / 2 * W).toFixed(1) + 'px'; l.el.style.top = ((1 - v.y) / 2 * H).toFixed(1) + 'px'; } else if (l.el.style.display !== 'none') l.el.style.display = 'none';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ready = true;
+</script>
+</body>
+</html>
